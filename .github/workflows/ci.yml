@@ -78,3 +78,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t rabbitmq-copilot:${{ github.sha }} .
+      - name: Scan image (Trivy, fail on fixable HIGH/CRITICAL)
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed rabbitmq-copilot:${{ github.sha }}
