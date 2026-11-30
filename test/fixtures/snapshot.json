@@ -1,0 +1,169 @@
+{
+  "capturedAt": "2026-11-30T03:00:00.000Z",
+  "broker": {
+    "version": "4.4.1",
+    "clusterName": "rabbit@dev"
+  },
+  "nodes": [
+    {
+      "name": "rabbit@dev",
+      "running": true,
+      "mem_used": 216924160,
+      "mem_limit": 2463962726,
+      "mem_alarm": false,
+      "disk_free": 204430495744,
+      "disk_free_limit": 50000000,
+      "disk_free_alarm": false,
+      "fd_used": 36,
+      "fd_total": 1048576
+    }
+  ],
+  "queues": [
+    {
+      "name": "emails",
+      "vhost": "/",
+      "type": "classic",
+      "durable": true,
+      "auto_delete": false,
+      "exclusive": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "effective_policy_definition": {},
+      "messages_ready": 0,
+      "messages_unacknowledged": 0,
+      "consumers": 1
+    },
+    {
+      "name": "invoices",
+      "vhost": "/",
+      "type": "quorum",
+      "durable": true,
+      "auto_delete": false,
+      "exclusive": false,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx",
+        "x-queue-type": "quorum"
+      },
+      "effective_policy_definition": {},
+      "messages_ready": 0,
+      "messages_unacknowledged": 0,
+      "consumers": 1,
+      "policy": null
+    },
+    {
+      "name": "invoices.dlq",
+      "vhost": "/",
+      "type": "quorum",
+      "durable": true,
+      "auto_delete": false,
+      "exclusive": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      },
+      "effective_policy_definition": {},
+      "messages_ready": 0,
+      "messages_unacknowledged": 0,
+      "consumers": 0
+    },
+    {
+      "name": "orders",
+      "vhost": "/",
+      "type": "classic",
+      "durable": true,
+      "auto_delete": false,
+      "exclusive": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "effective_policy_definition": {},
+      "messages_ready": 300,
+      "messages_unacknowledged": 0,
+      "consumers": 0
+    },
+    {
+      "name": "payments",
+      "vhost": "/",
+      "type": "classic",
+      "durable": true,
+      "auto_delete": false,
+      "exclusive": false,
+      "arguments": {
+        "x-dead-letter-exchange": "missing-dlx",
+        "x-queue-type": "classic"
+      },
+      "effective_policy_definition": {},
+      "messages_ready": 0,
+      "messages_unacknowledged": 0,
+      "consumers": 0
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "",
+      "vhost": "/"
+    },
+    {
+      "name": "amq.direct",
+      "vhost": "/"
+    },
+    {
+      "name": "amq.fanout",
+      "vhost": "/"
+    },
+    {
+      "name": "amq.headers",
+      "vhost": "/"
+    },
+    {
+      "name": "amq.match",
+      "vhost": "/"
+    },
+    {
+      "name": "amq.rabbitmq.log",
+      "vhost": "/"
+    },
+    {
+      "name": "amq.rabbitmq.trace",
+      "vhost": "/"
+    },
+    {
+      "name": "amq.topic",
+      "vhost": "/"
+    },
+    {
+      "name": "dlx",
+      "vhost": "/"
+    }
+  ],
+  "consumers": [
+    {
+      "queue": {
+        "name": "emails",
+        "vhost": "/"
+      },
+      "prefetch_count": 0,
+      "ack_required": true
+    },
+    {
+      "queue": {
+        "name": "invoices",
+        "vhost": "/"
+      },
+      "prefetch_count": 20,
+      "ack_required": true
+    }
+  ],
+  "policies": [
+    {
+      "name": "invoices-limit",
+      "vhost": "/",
+      "pattern": "^invoices$",
+      "apply-to": "queues",
+      "definition": {
+        "max-length": 100000
+      },
+      "priority": 0
+    }
+  ]
+}

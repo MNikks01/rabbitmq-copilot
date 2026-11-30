@@ -1,0 +1,80 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4.4-management
+        env: { RABBITMQ_DEFAULT_USER: ci, RABBITMQ_DEFAULT_PASS: ci }
+        ports: ["5672:5672", "15672:15672"]
+        options: --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 10s --health-retries 12
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      RABBITMQ_URL: http://localhost:15672
+      RABBITMQ_AMQP_URL: amqp://ci:ci@localhost:5672
+      RABBITMQ_TEST_USER: ci
+      RABBITMQ_TEST_PASSWORD: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm lint # circular-dependency check, ESLint, Prettier
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm test
+      - name: Validate Prometheus rules
+        run: docker run --rm -v "$PWD/ops/prometheus:/r:ro" --entrypoint promtool prom/prometheus:v3.5.0 check rules /r/rules.yml /r/alerts.yml
+
+  e2e:
+    # Staging-style smoke test: real image, real database and broker, backup/restore, graceful stop.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "RABBITMQ_PASSWORD=$(openssl rand -hex 16)"
+            echo "GIT_SHA=${{ github.sha }}"
+          } > .env
+          docker compose --profile demo up -d --build --wait
+      - name: Smoke test
+        run: scripts/smoke.sh http://localhost:3000 "$(docker compose exec -T api node dist/keys.js ci)"
+      - name: Worker checked the broker
+        run: |
+          for i in $(seq 1 20); do docker compose exec -T worker wget -qO- http://127.0.0.1:9091/metrics | grep -q '^rabbitmq_copilot_score' && exit 0; sleep 5; done
+          exit 1
+      - run: scripts/backup-restore-test.sh
+      - name: Graceful stop exits 0
+        run: |
+          docker compose stop api worker
+          for s in api worker; do test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq $s)")" = 0; done
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose --profile demo down -v
+
+  image:
+    # Images are tagged with the commit SHA so any previous build can be redeployed for rollback.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t rabbitmq-copilot:${{ github.sha }} .

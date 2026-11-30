@@ -1,0 +1,52 @@
+groups:
+  - name: broker
+    rules:
+      - alert: RabbitMQCriticalFinding
+        expr: sum by (rule) (rabbitmq_copilot_findings{severity="critical"}) > 0
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "RabbitMQ copilot reports a critical {{ $labels.rule }} problem" }
+      - alert: RabbitMQHealthScoreLow
+        expr: rabbitmq_copilot_score < 60
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "RabbitMQ health score is {{ $value }}/100" }
+      - alert: BrokerCheckStale
+        expr: time() - rabbitmq_copilot_last_check_timestamp_seconds > 600
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "No successful RabbitMQ check for 10 minutes" }
+  - name: api
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "API scrape target is down" }
+      - alert: HighErrorRate
+        expr: job:http_requests:error_ratio_5m{job="api"} > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "More than 2% of requests return 5xx" }
+      - alert: HighP99Latency
+        expr: max(route:http_request_duration_seconds:p99_5m) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "p99 latency above 1 s on {{ $labels.route }}" }
+      - alert: DependencyDown
+        expr: min by (dependency) (dependency_up) == 0
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.dependency }} calls are failing" }
+  - name: worker
+    rules:
+      - alert: WorkerDown
+        expr: up{job="worker"} == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Copilot worker is down" }
+      - alert: WorkerStalled
+        expr: time() - worker_last_tick_timestamp_seconds > 300
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Worker has not completed a tick in 5 minutes" }
