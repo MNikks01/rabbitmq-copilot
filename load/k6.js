@@ -19,7 +19,9 @@ export const options = {
 };
 
 export function analyse() {
-  const res = http.post(`${BASE}/v1/analyses`, `{"source":"k6","snapshot":${SNAPSHOT}}`, { headers: { ...AUTH, "content-type": "application/json" } });
+  const res = http.post(`${BASE}/v1/analyses`, `{"source":"k6","snapshot":${SNAPSHOT}}`, {
+    headers: { ...AUTH, "content-type": "application/json" },
+  });
   check(res, { "analysis 201": (r) => r.status === 201 });
 }
 
