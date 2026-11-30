@@ -9,7 +9,10 @@ export const BROKER_PASSWORD = process.env.RABBITMQ_TEST_PASSWORD ?? "guest";
 async function mgmt(base: string, method: string, path: string, body?: unknown) {
   const res = await fetch(`${base}/api${path}`, {
     method,
-    headers: { authorization: `Basic ${Buffer.from(`${BROKER_USER}:${BROKER_PASSWORD}`).toString("base64")}`, "content-type": "application/json" },
+    headers: {
+      authorization: `Basic ${Buffer.from(`${BROKER_USER}:${BROKER_PASSWORD}`).toString("base64")}`,
+      "content-type": "application/json",
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok && res.status !== 404) throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`);
