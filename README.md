@@ -101,6 +101,7 @@ ops/prometheus/  scripts/  load/
 - **Request limits:** per-IP rate limit plus a per-route limit on analyses, and a 5 MB body cap (about 20,000 queues).
 - **CORS and logs:** CORS is limited to an allowlist (none by default), and authorization and idempotency headers are redacted from logs.
 - **LLM input:** queue names reach the LLM wrapped as untrusted data.
+- **Image and code scanning:** CI scans every image with Trivy and fails on fixable HIGH or CRITICAL CVEs. CodeQL runs on pushes, pull requests and weekly. Runtime images drop npm and corepack, and the Node base image is pinned by digest.
 - **Runtime:** containers run non-root on a read-only filesystem with all capabilities dropped. CI runs `pnpm audit`, and Dependabot is on.
 
 **Monitoring:**
