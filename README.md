@@ -5,7 +5,7 @@ Checks a RabbitMQ broker for the misconfigurations that cause incidents: missing
 ## Features
 
 - **Ingest:** the copilot reads one snapshot of the management API with read-only GETs. It covers overview, nodes, queues, exchanges, consumers and policies, and validates each response with zod.
-- **Rules (12, pure functions):**
+- **Rules (12 pure functions, 16 findings; prefetch, memory and disk each report two levels):**
 
   | Rule                    | Severity                        | Catches                                                |
   | ----------------------- | ------------------------------- | ------------------------------------------------------ |
